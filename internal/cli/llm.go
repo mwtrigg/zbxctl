@@ -486,7 +486,7 @@ var capabilities = []CommandSchema{
 			FlagSchema{Name: "apply", Type: "bool", Description: "Needed for any method that is not a read; without it the call is only shown (--yes is an alias).", Required: false, Default: false},
 		),
 		OutputFields: []string{"data", "meta{method,command}"},
-		Examples:     []string{"zbxctl api call proxy.get --params '{\"output\":[\"name\"]}'", "zbxctl api call host.massupdate --params-file p.json --apply"},
+		Examples:     []string{"zbxctl api call proxy.get --params '{\"output\":[\"name\"]}'", "zbxctl api call host.update --params-file p.json --apply"},
 	},
 	{
 		Command:     "state list",

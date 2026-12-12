@@ -45,6 +45,8 @@ type fakeZabbix struct {
 	// UseExecute runs the command through Execute (what main calls), so that what Execute
 	// does on the way out, like logging out of sessions, is exercised.
 	UseExecute bool
+	// Version is what apiinfo.version answers (default 7.4.0).
+	Version string
 }
 
 func (f *fakeZabbix) called(method string) []rpcCall {
@@ -81,6 +83,9 @@ func runFake(t *testing.T, f *fakeZabbix, args ...string) (string, error) {
 		rep := fakeReply{Result: "[]"}
 		if req.Method == "apiinfo.version" {
 			rep.Result = `"7.4.0"`
+			if f.Version != "" {
+				rep.Result = `"` + f.Version + `"`
+			}
 		} else if f.Handler != nil {
 			if h := f.Handler(call); h != (fakeReply{}) {
 				rep = h

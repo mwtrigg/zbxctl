@@ -9,6 +9,16 @@ file (`scripts/release-notes.sh`).
 
 ## [Unreleased]
 
+### Added
+- Zabbix 8.0 is now the tested version (7.4 stays the minimum).
+
+### Fixed
+- `get history` on Zabbix 8.0 no longer cuts binary and JSON values to 64 KiB: it asks for the full
+  value (only for those two value types and only on 8.0 and newer).
+- `auth check` says "this token has no API access" when Zabbix refuses the role's API access (the
+  default for new roles on 8.0), and `auth status` shows `api_access`.
+- The `llm` example no longer uses `host.massupdate`, which 8.0 removed.
+
 ## [0.2.0] - 2026-11-21
 
 ### Added
