@@ -647,7 +647,7 @@ func TestAPICallMasksSecretMacroValuesAndNameValuePairs(t *testing.T) {
 	}
 	// the dry run too, and a plain (type 0) macro stays readable
 	f = &fakeZabbix{}
-	out, _ = runFake(t, f, "api", "call", "usermacro.update", "--params", `{"hostmacroid":"77","macro":"{$P}","value":"visible","type":"0"}`)
+	out, _ = runFake(t, f, "api", "call", "usermacro.update", "--params", `{"hostmacroid":"77","macro":"{$P}","value":"visible","type":"0"}`, "--dry-run")
 	if !strings.Contains(out, "visible") {
 		t.Fatalf("a text macro is not a secret: %s", out)
 	}

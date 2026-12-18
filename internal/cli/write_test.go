@@ -89,7 +89,7 @@ func runCLI(t *testing.T, args ...string) (string, []string) {
 }
 
 func TestWritesAreDryRunByDefault(t *testing.T) {
-	out, methods := runCLI(t, "disable", "host", "web1")
+	out, methods := runCLI(t, "disable", "host", "web1", "--dry-run")
 	if slices.Contains(methods, "host.update") {
 		t.Fatalf("dry run called host.update: %v", methods)
 	}
@@ -237,7 +237,7 @@ func TestBulkIDFileDedupeAndStateFile(t *testing.T) {
 func TestDryRunWritesNoStateFile(t *testing.T) {
 	defer resetBulkFlags()
 	dir := t.TempDir()
-	runCLI(t, "disable", "host", "web1", "--state-dir", dir)
+	runCLI(t, "disable", "host", "web1", "--state-dir", dir, "--dry-run")
 	if files, _ := filepath.Glob(dir + "/*.json"); len(files) != 0 {
 		t.Fatalf("dry run wrote %v", files)
 	}
@@ -336,7 +336,7 @@ func TestAllDryRunsShareOneShape(t *testing.T) {
 		{"create", "host", "--name", "x", "--group", "G", "--ip", "192.0.2.1"},
 	} {
 		defer resetBulkFlags()
-		out, _ := runCLI(t, args...)
+		out, _ := runCLI(t, append(append([]string{}, args...), "--dry-run")...)
 		var env struct {
 			Data []map[string]any `json:"data"`
 		}
@@ -379,7 +379,7 @@ func TestImportSavesPreviousExportAndHonoursExpect(t *testing.T) {
 	// dry run changes nothing and saves nothing
 	st2 := t.TempDir()
 	importDir = ""
-	_, methods = runCLI(t, "import", "template", "--dir", dir, "--state-dir", st2)
+	_, methods = runCLI(t, "import", "template", "--dir", dir, "--state-dir", st2, "--dry-run")
 	if slices.Contains(methods, "configuration.import") {
 		t.Fatal("dry run imported")
 	}
@@ -391,7 +391,7 @@ func TestImportSavesPreviousExportAndHonoursExpect(t *testing.T) {
 func TestMaintenanceCreateDefaultsToNowAndAcceptsHumanDurations(t *testing.T) {
 	defer func() { extraResults = nil; maintCreateName, maintCreateHost, maintCreateDuration = "", "", "" }()
 	extraResults = map[string]string{"host.get": `[{"hostid":"10","host":"web1","name":"W","status":"0"}]`}
-	out, _ := runCLI(t, "maintenance", "create", "--name", "w", "--host", "web1", "--duration", "2h")
+	out, _ := runCLI(t, "maintenance", "create", "--name", "w", "--host", "web1", "--duration", "2h", "--dry-run")
 	if lastErr != nil || !strings.Contains(out, "create maintenance") {
 		t.Fatalf("no --start and a 2h duration must work: err=%v out=%q", lastErr, out)
 	}
@@ -479,7 +479,7 @@ func TestAPICallGuards(t *testing.T) {
 			t.Errorf("%s must be refused", denied)
 		}
 	}
-	out, methods = runCLI(t, "api", "call", "host.massupdate", "--params", `{"hosts":[{"hostid":"1"}],"passwd":"hunter2"}`)
+	out, methods = runCLI(t, "api", "call", "host.massupdate", "--params", `{"hosts":[{"hostid":"1"}],"passwd":"hunter2"}`, "--dry-run")
 	if slices.Contains(methods, "host.massupdate") || strings.Contains(out, "hunter2") || !strings.Contains(out, "******") {
 		t.Fatalf("a write must be a dry run with secrets masked: methods=%v out=%q", methods, out)
 	}
@@ -508,12 +508,12 @@ func TestEventVerbsAreSeparateCommands(t *testing.T) {
 		}
 		ackUnack, ackSuppress, ackUnsuppress = false, false, false
 	}
-	out, _ := runCLI(t, "suppress", "5", "--until", "7d")
+	out, _ := runCLI(t, "suppress", "5", "--until", "7d", "--dry-run")
 	ackSuppress, ackSuppressUntil = false, ""
 	if !strings.Contains(out, "suppress event 5") || !strings.Contains(out, " until ") {
 		t.Fatalf("the dry run must say what and until when: %s", out)
 	}
-	out, _ = runCLI(t, "unacknowledge", "5")
+	out, _ = runCLI(t, "unacknowledge", "5", "--dry-run")
 	ackUnack = false
 	if !strings.Contains(out, "unacknowledge event 5") {
 		t.Fatalf("dry run of unacknowledge: %s", out)
@@ -824,9 +824,9 @@ func TestModeApplySetByEnvAppliesByDefaultAndDryRunOverrides(t *testing.T) {
 		t.Fatal("--dry-run must win over mode apply")
 	}
 	resetBulkFlags()
-	_, _ = runCLI(t, "disable", "host", "web1", "--state-dir", dir, "--dry-run", "--apply")
-	if lastErr == nil || exitCodeOf(lastErr) != output.ExitUsage {
-		t.Fatalf("--apply with --dry-run is a usage error: %v", lastErr)
+	_, methods = runCLI(t, "disable", "host", "web1", "--state-dir", dir, "--dry-run", "--apply")
+	if lastErr != nil || slices.Contains(methods, "host.update") {
+		t.Fatalf("--dry-run wins over --apply: err=%v methods=%v", lastErr, methods)
 	}
 	resetBulkFlags()
 	t.Setenv("ZBXCTL_MODE", "yolo")

@@ -2,8 +2,8 @@
 
 What zbxctl covers of the Zabbix 7.x API, and what it does not. Coverage was checked against the
 command list (`zbxctl llm capabilities`) and, for the behaviours noted, against a live 7.4 server.
-Where a command does not exist, `zbxctl api call` reaches the method (reads freely, writes only with
-`--apply`).
+Where a command does not exist, `zbxctl api call` reaches the method (reads freely, writes unless
+`--dry-run`).
 
 ## Covered
 

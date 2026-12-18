@@ -9,6 +9,29 @@ file (`scripts/release-notes.sh`).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
+### BEHAVIOR CHANGE: changing commands now run by default
+
+Before 0.3.0 every changing command (`create`, `update`, `delete`, `enable`, `disable`, `acknowledge`,
+`suppress`, `tag`, `set macro`, `maintenance`, `import`, `api call` with a changing method, and the
+rest) was a dry run until you added `--apply`. **From 0.3.0 they run.** Scripts and habits that relied on
+the dry-run default to preview a change must now say `--dry-run`.
+
+- `--dry-run` previews one call and sends nothing, even on a context that runs.
+- `--apply` (and `-y`/`--yes`) is still accepted and runs one call, even on a context pinned to
+  preview. It is no longer needed. Given together with `--dry-run`, `--dry-run` wins (it is no longer
+  a usage error).
+- The context's `mode` is the middle step: `dry-run` pins a context to preview (agent contexts, say),
+  `apply` or unset runs. The order is the command line, then `ZBXCTL_MODE` and the context, then the
+  default (run). `auth status` shows the effective mode.
+- Unchanged: the permission tiers (a `readonly` context refuses a change, whether it would run or
+  preview); `--expect`; before-state files and verification; `delete user` refusing `Admin`; the
+  `run script` allowlist and typed code; `state prune`, which still needs an explicit `--apply` because
+  it deletes audit files. The MCP server never applies by mode: a change over MCP is a dry run unless the
+  call says `apply`, and only with `--allow-writes`.
+- `zbxctl upgrade` still asks for confirmation unless `--yes` is given.
+
 ## [0.2.1] - 2026-12-18
 
 ### Added

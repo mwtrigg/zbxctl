@@ -4,7 +4,7 @@
 
 <p align="center"><img src="docs/zbxctl.gif" alt="zbxctl in a terminal: open problems grouped by alert, why one of them can never recover, then disabling a host as a dry run and for real" width="860"></p>
 
-- **Safe by default.** Reads change nothing. Every write is a dry run until you add `--apply`, and bulk writes check the whole target list first, save an audit file, and verify the result.
+- **Safe by default.** Reads change nothing. Every write can be previewed with `--dry-run`, a context can be pinned to preview, and bulk writes check the whole target list first, save an audit file, and verify the result.
 - **Made for scripts and agents.** JSON by default, flat objects with readable values (`"status": "monitored"`), stable exit codes, and a machine-readable description of every command (`zbxctl llm capabilities`). An MCP server is built in.
 - **Answers questions, not just API calls.** `diagnose trigger` explains why a problem is stuck, `get problems --group-by name` collapses alert storms, `backtest` replays an alert idea against your history and tells you how often it would have been right.
 - **Zabbix 7.4 and newer.** Detects the server version, or pin it per connection.
@@ -48,8 +48,8 @@ zbxctl demo &
 export ZBXCTL_URL=http://127.0.0.1:8044 ZBXCTL_API_TOKEN=demo ZBXCTL_PERMISSIONS=write
 zbxctl get problems --group-by name -o table
 zbxctl diagnose trigger 4741          # a problem that can never recover, and why
-zbxctl disable host web-03            # a dry run
-zbxctl disable host web-03 --apply
+zbxctl disable host web-03 --dry-run  # a dry run
+zbxctl disable host web-03
 ```
 
 It keeps changes in memory and answers the calls these commands make, not the whole API. The picture
@@ -138,14 +138,14 @@ writing, and only zbxctl) but never stronger: it cannot give a token powers Zabb
 | What you do | What happens |
 |---|---|
 | Any `get`, `diagnose`, `backtest`, `state`, `diff` | Reads only. Nothing changes. |
-| Any command that changes something | A **dry run**: it prints what it would do and exits 0. Add `--apply` (or `-y`) to do it. People who find that tedious can set `mode: apply` for a connection (below); `--dry-run` then previews a single command. |
+| Any command that changes something | It **runs**. Add `--dry-run` to preview it instead: it prints what it would do and exits 0. A connection can be pinned to preview with `mode: dry-run` (below); `--apply` (or `-y`) then runs a single command. |
 | A change to several targets | Every target is resolved first, so a typo changes nothing. `--expect N` refuses to run unless exactly N targets resolve. `--id-file` reads targets from a file. |
-| `--apply` on a change | Saves a **before-state file** (what was done, what the target looked like before), applies the changes one by one, then re-reads each target to **verify** it. |
+| A change that runs | Saves a **before-state file** (what was done, what the target looked like before), applies the changes one by one, then re-reads each target to **verify** it. |
 | `delete user` | Refuses `Admin` and the user that owns the credentials in use. |
 | Secrets | Passwords and secret macro values come from a file or stdin, never a flag; secret values are never printed or saved. |
 | `run script` | Opt-in per context (`allowed_scripts`), operator tier, the script pinned to its name, type, scope, where it executes, command, parameters, user, authentication type, port and timeout (`name@sha256:<hash>`; an edited script is refused, and so is one whose *command* uses `{$MACROS}`; fields outside that list, such as group, host access, confirmation text or stored credentials, are not part of the pin), and a one-time code typed at a terminal. It stops accidents and casual automation; **it is not a barrier against a program running as your user**, which can allocate a terminal and type the code back. Do not set `allowed_scripts` on a context an agent can use. The MCP server does not offer it. |
 
-**Applying by default.** The dry run is the right default for agents and for a first look, and tedious for a person who knows what they are doing. For a connection you trust, set `mode: apply` in the config (or `ZBXCTL_MODE=apply`): changes then happen without `--apply`, and `--dry-run` previews one command. A command started by the MCP server never applies because of the mode. Everything else still protects you: bulk targets are all resolved first, `--expect` still guards, the before-state file is still saved and the result is still verified, `delete user` still refuses `Admin`, and `run script` still needs its allowlist and confirmation code. `state prune` deletes audit files, so it always needs an explicit `--apply`. `zbxctl auth status` shows the mode of the connection in use. **The MCP server ignores this setting**: an agent calling it always gets a dry run unless it passes `apply: true`.
+**Run or preview.** Whether a change runs is decided in this order: the command line, then the connection, then the default. `--dry-run` previews one command, even where the connection runs changes; `--apply` (or `-y`) runs one command, even where the connection is pinned to preview; given together, `--dry-run` wins. With neither, the connection's `mode` decides: `dry-run` previews (pin the connections an agent uses), `apply` or unset runs, and the default is to run. A command started by the MCP server never applies because of the mode. Everything else still protects you: bulk targets are all resolved first, `--expect` still guards, the before-state file is still saved and the result is still verified, `delete user` still refuses `Admin`, and `run script` still needs its allowlist and confirmation code. `state prune` deletes audit files, so it stays a dry run until an explicit `--apply`. `zbxctl auth status` shows the mode of the connection in use. **The MCP server ignores the mode**: an agent calling it always gets a dry run unless it passes `apply: true`. The write tier is checked either way: a `readonly` connection refuses a change.
 
 Permission tiers cap what a connection may do: `permissions: readonly | operator | write` in the config. A tier includes the ones below it; a misspelt tier is a config error, never full access.
 
@@ -157,7 +157,7 @@ Permission tiers cap what a connection may do: `permissions: readonly | operator
 
 ### The audit trail
 
-Every change made with `--apply` saves a before-state file under `~/.local/state/zbxctl/`. Together they are an audit trail of what zbxctl changed, and they give you (or an agent) what is needed to undo a change by hand:
+Every change that runs saves a before-state file under `~/.local/state/zbxctl/`. Together they are an audit trail of what zbxctl changed, and they give you (or an agent) what is needed to undo a change by hand:
 
 ```sh
 zbxctl state list --command delete-host     # newest first
@@ -177,7 +177,7 @@ There is deliberately no automatic restore: too much can go subtly wrong (a dele
 | `maintenance delete` | name, start, end, hosts, groups | `maintenance create` with those values |
 | `update host` | name, description, groups, templates (names and IDs), monitoring source | `update host` with the old values; `--clear-template` also deletes items and history, which no file can bring back |
 | `delete host` | groups, templates, tags, macros (secret values excluded), description, monitoring source, and every interface with its type, address, port and SNMP setup (secrets masked) | `create host`, then `update host` and `set macro`; history is gone |
-| `delete template` | the full yaml export | save `export_yaml` to a file, then `import template <file> --apply` |
+| `delete template` | the full yaml export | save `export_yaml` to a file, then `import template <file>` |
 | `import template\|host` | the previous yaml export of every object it changed | import that yaml again (objects the import created are not recorded) |
 | `delete group`, `item`, `trigger`, `macro`, `valuemap`, `regexp`, `user`, `usergroup` | the object's fields | the matching `create` / `set` command with those fields |
 | `update item`, `trigger`, `group`, `valuemap`, `regexp`, `set macro`, `tag` / `untag host` | the object as it was (a secret macro's value is never returned by Zabbix, so it cannot be saved) | the same `update` / `set` command with the old values |
@@ -188,7 +188,7 @@ Do the undo as a dry run first and check it against the file.
 
 ## Commands
 
-Everything below is a dry run unless it is a read. `zbxctl <command> --help` has the flags; `zbxctl llm capabilities` lists them all as JSON.
+Everything below changes something unless it is a read, and can be previewed with `--dry-run`. `zbxctl <command> --help` has the flags; `zbxctl llm capabilities` lists them all as JSON.
 
 **Read**
 
@@ -202,7 +202,7 @@ backtest --item <key> --when '<condition>'
 auth status | context list | context use <name>
 ```
 
-**Change** (each takes `--apply`)
+**Change** (each runs unless `--dry-run`)
 
 ```
 enable | disable   host | trigger
@@ -216,7 +216,7 @@ update host --proxy <name|none> | --proxy-group <name> | --add-template | --remo
 export | diff | import   template | host
 delete template | delete lost items | delete lost triggers
 run script <name> --host <host>        (pinned allowlist, operator tier and a typed code; see the note on what that does and does not stop)
-api call <method> --params '{...}'     (escape hatch: reads run with secrets masked; writes are a dry run unless `--apply` or `mode: apply`, and writes to these families need `api_call_admin: true`: user, token, script, action, role, usergroup, authentication, userdirectory, mediatype, configuration (import), connector, settings, mfa, housekeeping, proxy, proxygroup, module, item, itemprototype, discoveryrule: true)
+api call <method> --params '{...}'     (escape hatch: reads run with secrets masked; writes run unless `--dry-run` or `mode: dry-run`, and writes to these families need `api_call_admin: true`: user, token, script, action, role, usergroup, authentication, userdirectory, mediatype, configuration (import), connector, settings, mfa, housekeeping, proxy, proxygroup, module, item, itemprototype, discoveryrule: true)
 ```
 
 Handy flags on list commands: `--filter KEY=VALUE`, `--field NAME` (one value per line, for shell use), `-o json|jsonl|table|csv`, `--since 7d` (relative times work everywhere), `--tz America/New_York`.
@@ -236,15 +236,15 @@ zbxctl diagnose trigger 126 --event      # why is this one still open? can it re
 
 ```sh
 printf 'web-01\nweb-02\nweb-03\n' > hosts.txt
-zbxctl disable host --id-file hosts.txt --expect 3          # dry run: shows all three
-zbxctl disable host --id-file hosts.txt --expect 3 --apply  # saves a before-state file, verifies each
+zbxctl disable host --id-file hosts.txt --expect 3 --dry-run # dry run: shows all three
+zbxctl disable host --id-file hosts.txt --expect 3          # saves a before-state file, verifies each
 ```
 
 **A maintenance window you can stretch**
 
 ```sh
-zbxctl maintenance create --name "Patching" --host web-01 --duration 2h --apply
-zbxctl maintenance extend "Patching" --by 1h --apply
+zbxctl maintenance create --name "Patching" --host web-01 --duration 2h
+zbxctl maintenance extend "Patching" --by 1h
 ```
 
 **Would this alert have been a good idea?**
@@ -266,9 +266,9 @@ zbxctl get trends  --host web-01 --item system.cpu.util --since 365d --rollup da
 **Move monitoring, clean up discovery**
 
 ```sh
-zbxctl update host web-01 --proxy proxy-eu-1 --apply
+zbxctl update host web-01 --proxy proxy-eu-1
 zbxctl get lost items --host web-01
-zbxctl delete lost items --host web-01 --expect 3 --apply     # only objects discovery has lost
+zbxctl delete lost items --host web-01 --expect 3     # only objects discovery has lost
 ```
 
 ## For agents
@@ -298,11 +298,11 @@ contexts:
     proxy: ""                       # an HTTP proxy for this server
     default_limit: 100
     api_version: ""                 # pin e.g. "7.4" or "8.0"; empty = detect
-    mode: dry-run                   # dry-run (default) or apply: what a change does without --apply/--dry-run
+    mode: apply                     # unset or apply: a change runs; dry-run: a change is only previewed (--apply/--dry-run decide one command)
     permissions: write              # readonly | operator | write
     allowed_scripts: []             # what `run script` may execute, as name@sha256:<hash of the definition>; empty = blocked (a refusal prints the entry to add)
     api_call_admin: false           # true lets `api call` write the admin-class families (user, token, script, action, role, configuration.import, connector, settings, item, proxy, ...) and create items with system.run keys
-    before_state: true              # audit files for changes made with --apply
+    before_state: true              # audit files for changes that run
     state_dir: ""                   # empty = ~/.local/state/zbxctl
     state_keep: 200                 # keep this many audit files, delete older ones; 0 = keep all
 ```
@@ -316,7 +316,7 @@ Priority for every setting: command-line flag, then environment variable, then t
 | `ZBXCTL_PERMISSIONS` | `readonly`, `operator` or `write`. Sets the tier of a context that sets none, and can *lower* a configured tier; it can never raise one (a context written `readonly` stays readonly) |
 | `ZBXCTL_INSECURE`, `ZBXCTL_CA_FILE` | TLS (`--insecure` always prints a warning) |
 | `ZBXCTL_API_VERSION` | pin the Zabbix version |
-| `ZBXCTL_MODE` | `dry-run` (default) or `apply`: what a change does when neither `--apply` nor `--dry-run` is given |
+| `ZBXCTL_MODE` | `dry-run` (preview) or `apply` (run; the default): what a change does when neither `--apply` nor `--dry-run` is given |
 | `ZBXCTL_BEFORE_STATE`, `ZBXCTL_STATE_DIR`, `ZBXCTL_STATE_KEEP` | the before-state files: on or off, where, how many to keep |
 | `ZBXCTL_TZ` | the time zone times are shown in (default UTC) |
 | `ZBXCTL_OUTPUT` | default output format: `json`, `jsonl`, `table` or `csv` (a context can also set `output:`); `--output` wins, and the MCP server always uses JSON. For tables at your own terminal only: `[ -z "$CLAUDECODE" ] && export ZBXCTL_OUTPUT=table` |

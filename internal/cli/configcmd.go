@@ -57,7 +57,7 @@ func init() {
 
 		im := &cobra.Command{
 			Use:   noun + " <file> | --dir <dir>",
-			Short: "Import a " + noun + " export file (or every file in a directory); dry run (shows the diff) unless --apply; saves the current state of what it changes",
+			Short: "Import a " + noun + " export file (or every file in a directory); runs unless --dry-run (which shows the diff); saves the current state of what it changes",
 			Args:  cobra.MaximumNArgs(1),
 			RunE:  func(cmd *cobra.Command, args []string) error { return runImport(noun, args, importDir, true) },
 		}

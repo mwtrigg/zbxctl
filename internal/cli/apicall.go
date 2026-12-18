@@ -105,12 +105,12 @@ var apiCmd = &cobra.Command{Use: "api", Short: "Escape hatch for API methods zbx
 
 var apiCallCmd = &cobra.Command{
 	Use:   "call <method>",
-	Short: "Call any Zabbix API method (reads freely; anything else needs --apply)",
+	Short: "Call any Zabbix API method (reads freely; anything else runs unless --dry-run, and needs the write tier)",
 	Long: `Calls a Zabbix API method with JSON params and prints the raw result. Use it only when
 no dedicated command exists; the dedicated commands give flat results, dry runs and checks.
 
 Read methods (*.get, apiinfo.version, configuration.export, configuration.importcompare) run
-directly. Every other method is a dry run unless --apply, and then needs the write permission
+directly. Every other method runs unless --dry-run, and needs the write permission
 tier; an audit record (secrets masked) is saved like for other writes. user.login, user.logout,
 user.checkAuthentication, token.generate and script.execute are refused.`,
 	Args: cobra.ExactArgs(1),

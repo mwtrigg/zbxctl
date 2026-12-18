@@ -80,7 +80,7 @@ func TestSingleObjectWritesSaveABeforeState(t *testing.T) {
 	for name, args := range cases {
 		t.Run(name, func(t *testing.T) {
 			f := &fakeZabbix{Handler: handler}
-			if _, err := runFake(t, f, args...); err != nil {
+			if _, err := runFake(t, f, append(append([]string{}, args...), "--dry-run")...); err != nil {
 				t.Fatalf("dry run: %v", err)
 			}
 			if got := xdgStateFiles(t); len(got) != 0 {

@@ -77,7 +77,7 @@ func TestRemoveTemplateOnlyUnlinks(t *testing.T) {
 
 func TestClearTemplateIsExplicitAndSaysWhatItDestroys(t *testing.T) {
 	f := &fakeZabbix{Handler: hostWithTemplates}
-	out, err := runFake(t, f, "update", "host", "web1", "--clear-template", "20")
+	out, err := runFake(t, f, "update", "host", "web1", "--clear-template", "20", "--dry-run")
 	if err != nil || len(f.called("host.update")) != 0 {
 		t.Fatalf("a dry run must not write: err=%v calls=%v", err, f.Calls)
 	}
@@ -100,7 +100,7 @@ func TestClearTemplateIsExplicitAndSaysWhatItDestroys(t *testing.T) {
 
 func TestUpdateHostDryRunListsEveryChangeAndApplySavesBeforeState(t *testing.T) {
 	f := &fakeZabbix{Handler: hostWithTemplates}
-	out, _ := runFake(t, f, "update", "host", "web1", "--add-group", "2", "--remove-group", "3", "--add-template", "22", "--remove-template", "21", "--visible-name", "New")
+	out, _ := runFake(t, f, "update", "host", "web1", "--add-group", "2", "--remove-group", "3", "--add-template", "22", "--remove-template", "21", "--visible-name", "New", "--dry-run")
 	for _, want := range []string{`add group \"G2\" (id 2)`, `remove group \"G3\" (id 3)`, `link template \"22\"`, `unlink`, `visible name to \"New\"`} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("the dry run must list %q:\n%s", want, out)
@@ -192,12 +192,12 @@ func TestAllDigitGroupNamesAreNotTakenForIDs(t *testing.T) {
 		t.Fatalf("an ambiguous group must stop (exit 5), nothing written: %v", err)
 	}
 	f = &fakeZabbix{Handler: handler}
-	out, err := runFake(t, f, "update", "host", "web1", "--add-group", "name:2024")
+	out, err := runFake(t, f, "update", "host", "web1", "--add-group", "name:2024", "--dry-run")
 	if err != nil || !strings.Contains(out, `add group \"2024\" (id 7)`) {
 		t.Fatalf("name: picks the group called 2024 and the dry run shows it: %v\n%s", err, out)
 	}
 	f = &fakeZabbix{Handler: handler}
-	out, err = runFake(t, f, "update", "host", "web1", "--add-group", "id:2024")
+	out, err = runFake(t, f, "update", "host", "web1", "--add-group", "id:2024", "--dry-run")
 	if err != nil || !strings.Contains(out, `Decommission-NOW`) {
 		t.Fatalf("id: picks the ID and the dry run shows its name: %v\n%s", err, out)
 	}

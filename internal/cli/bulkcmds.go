@@ -346,7 +346,7 @@ func init() {
 	for i := range capabilities {
 		if bulk[capabilities[i].Command] {
 			capabilities[i].Flags = append(capabilities[i].Flags, extra...)
-			capabilities[i].Description += " Accepts several targets; with --apply it saves a before-state file and verifies each change."
+			capabilities[i].Description += " Accepts several targets; when it runs it saves a before-state file and verifies each change."
 		}
 	}
 }
