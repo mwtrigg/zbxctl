@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -162,7 +163,14 @@ func runAuthCheck(cmd *cobra.Command, args []string) error {
 	}
 	var issues []string
 	if err != nil || len(users) == 0 {
-		issues = append(issues, "could not read this token's role, so the tier cannot be compared with what Zabbix enforces")
+		if refusedByRole(err) {
+			// Zabbix 8.0 gives new roles no API access by default, and an empty
+			// allow list denies every method there.
+			issues = append(issues, "this token has no API access: Zabbix refused the call that reads its own role (API access is off in the role, or its allow list does not include user.get)")
+			row["api_access"] = false
+		} else {
+			issues = append(issues, "could not read this token's role, so the tier cannot be compared with what Zabbix enforces")
+		}
 		if err != nil {
 			row["error"] = err.Error()
 		}
@@ -263,5 +271,32 @@ func runAuthStatus(cmd *cobra.Command, args []string) error {
 		row["newer_than_tested"] = newer
 	}
 
+	// apiinfo.version needs no login, so "connected" alone says nothing about the
+	// token. Try one read of the token's own user.
+	if connected && client != nil {
+		row["api_access"] = "unknown"
+		if uid, _, uerr := client.CurrentUser(); uerr == nil {
+			_, gerr := client.Call("user.get", map[string]any{"userids": []string{uid}, "output": []string{"userid"}})
+			switch {
+			case gerr == nil:
+				row["api_access"] = true
+			case refusedByRole(gerr):
+				row["api_access"] = false
+				row["note"] = "Zabbix refused a read of this token's own user: the role has no API access, or its allow list excludes user.get (on 8.0 an empty allow list denies everything)"
+			}
+		}
+	}
+
 	return output.Print(outFmt, cols, []map[string]any{row})
+}
+
+// refusedByRole reports an RPC error that is a permission refusal of the role
+// (not a bad token, which is a separate error, and not a connection problem).
+func refusedByRole(err error) bool {
+	var re *api.RPCError
+	if !errors.As(err, &re) || re.IsAuth() {
+		return false
+	}
+	m := strings.ToLower(re.Message + " " + re.Data)
+	return strings.Contains(m, "no permissions") || strings.Contains(m, "not allowed") || strings.Contains(m, "permission")
 }

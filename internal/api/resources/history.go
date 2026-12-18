@@ -205,6 +205,13 @@ func fetchHistoryRawOrder(c *api.Client, itemIDs []string, valueType int, from, 
 		params["limit"] = limit
 	}
 
+	// Zabbix 8.0 cuts binary (5) and JSON (6) values to 64 KiB unless told not to.
+	// The parameter exists only for those two types and only on 8.0+: 8.0 refuses
+	// it for the others and 7.4 does not know it.
+	if (valueType == 5 || valueType == 6) && serverVersion(c).AtLeast(8, 0) {
+		params["maxValueSize"] = nil
+	}
+
 	raw, err := c.Call("history.get", params)
 	if err != nil {
 		return nil, fmt.Errorf("history.get (type %d): %w", valueType, err)
@@ -290,4 +297,14 @@ func fetchHistoryAll(c *api.Client, itemIDs []string, valueType int, from, till 
 		}
 		cur = n
 	}
+}
+
+// serverVersion is the server's version, detected on first use when the command
+// did not already do so. Unknown (an unreachable server) counts as old, so
+// version-specific parameters are not sent.
+func serverVersion(c *api.Client) api.Version {
+	if c.Version.IsZero() {
+		_, _ = c.DetectVersion()
+	}
+	return c.Version
 }

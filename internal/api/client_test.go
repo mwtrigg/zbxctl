@@ -76,7 +76,7 @@ func TestParseVersionAndChecks(t *testing.T) {
 		v     string
 		newer bool
 		err   bool
-	}{{"7.4.16", false, false}, {"7.4", false, false}, {"7.6.0", true, false}, {"8.0.1", true, false}, {"7.0.9", false, true}, {"6.4.1", false, true}}
+	}{{"7.4.16", false, false}, {"7.4", false, false}, {"7.6.0", false, false}, {"8.0.1", false, false}, {"8.1.0", true, false}, {"9.0.0", true, false}, {"7.0.9", false, true}, {"6.4.1", false, true}}
 	for _, c := range cases {
 		v, _ := ParseVersion(c.v)
 		newer, err := v.Check()

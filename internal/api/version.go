@@ -17,7 +17,7 @@ type Version struct {
 // an error.
 var (
 	MinSupported = Version{Major: 7, Minor: 4, Raw: "7.4"}
-	Tested       = Version{Major: 7, Minor: 4, Raw: "7.4"}
+	Tested       = Version{Major: 8, Minor: 0, Raw: "8.0"}
 )
 
 var versionRe = regexp.MustCompile(`^(\d+)\.(\d+)(?:\.(\d+))?`)
