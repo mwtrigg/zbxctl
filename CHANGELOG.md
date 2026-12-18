@@ -9,6 +9,8 @@ file (`scripts/release-notes.sh`).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-18
+
 ### Added
 - Zabbix 8.0 is now the tested version (7.4 stays the minimum).
 
@@ -18,6 +20,10 @@ file (`scripts/release-notes.sh`).
 - `auth check` says "this token has no API access" when Zabbix refuses the role's API access (the
   default for new roles on 8.0), and `auth status` shows `api_access`.
 - The `llm` example no longer uses `host.massupdate`, which 8.0 removed.
+
+### Changed
+- Dependencies brought current (go-pretty 6.9.6, pflag 1.1.0, x/sync, x/sys, x/text and the rest);
+  no known vulnerabilities in them.
 
 ## [0.2.0] - 2026-11-21
 
