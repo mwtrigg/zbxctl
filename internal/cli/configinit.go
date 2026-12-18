@@ -32,13 +32,13 @@ contexts:
     # An API token (Zabbix: Users > API tokens). The token's user role and its
     # host group permissions are the real limit of what zbxctl can do.
     api_token: %[3]s
-    # What this context may do. readonly: look, and show changes as dry runs.
+    # What this context may do. readonly: look only; a change is refused (--dry-run shows what it would do).
     # operator: also day-to-day operations (acknowledge and suppress problems,
     # maintenance, enable and disable hosts and triggers, allowlisted scripts).
     # write: everything. Without this line a context is readonly.
     permissions: %[4]s
 
-    # mode: dry-run            # dry-run (default): a change needs --apply. apply: it needs none.
+    # mode: dry-run            # dry-run: changes are only previewed (--apply runs one). Unset or apply: changes run (--dry-run previews one).
     # allowed_scripts:         # the only scripts "run script" may run, each "name@scope"
     # default_limit: 100       # rows a list returns unless --limit says otherwise
     # output: json             # default output format: json | jsonl | table | csv

@@ -79,7 +79,7 @@ Single static binary. Machine-readable output. Structured errors.`,
 			flagOutput = def
 		}
 		if flagApply && flagDryRun {
-			return &usageError{"--apply and --dry-run contradict each other: use one"}
+			fmt.Fprintln(os.Stderr, "note: --dry-run wins over --apply: nothing will be changed")
 		}
 		return nil
 	},
@@ -198,7 +198,7 @@ func init() {
 	rootCmd.PersistentFlags().BoolVar(&flagDryRun, "dry-run", false,
 		"only show what a change would do, even if the context's mode is apply")
 	rootCmd.PersistentFlags().BoolVar(&flagApply, "apply", false,
-		"execute state-changing commands (default is a dry run that changes nothing)")
+		"execute state-changing commands (the default; needed only on a context pinned to preview with mode: dry-run)")
 	rootCmd.PersistentFlags().BoolVarP(&flagYes, "yes", "y",
 		false, "alias for --apply; also skips the upgrade prompt")
 	rootCmd.PersistentFlags().StringArrayVar(&flagFilter, "filter", nil,

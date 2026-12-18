@@ -5,7 +5,7 @@ Go CLI for Zabbix 7.x. Read `README.md` for the user-facing contract; this file 
 ## Design goals
 
 - Tools an LLM agent can use well: predictable subcommands, flat purpose-built JSON, clear structured errors, stable exit codes, no raw API pass-through.
-- Safe by default: reads never change anything; every write is a dry run until `--apply` (`--yes` is an alias).
+- Safe by default: reads never change anything; every write runs unless `--dry-run` (or the context has `mode: dry-run`); `--apply`/`--yes` run one call even on a pinned context. Order: flag, then context, then default (run).
 - Idiomatic Go CLI: plain getters and setters (`get`, `create`, `update`, `delete`, `enable`, `disable`, `acknowledge`), flags, one static binary. No pipe-native or PowerShell-style object pipelines; use `jq` for composition.
 
 ## Layout

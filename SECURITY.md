@@ -14,7 +14,7 @@ zbxctl holds a Zabbix API token and can change a Zabbix server, so these are the
 most valuable:
 
 - anything that prints, logs or stores an API token, password or secret macro value;
-- a write that happens without `--apply`, or a guard that can be bypassed (`--expect`, the `Admin` and
+- a write that happens although `--dry-run` was given (or the context is pinned to preview and no `--apply` was), or a guard that can be bypassed (`--expect`, the `Admin` and
   token-owner protection on `delete user`, the permission tiers, the `run script` allowlist);
 - `zbxctl upgrade` installing something that was not verified against the release's `checksums.txt`;
 - the MCP server (`zbxctl mcp`) offering a tool it should not (it is a guardrail for honest agent use, see the threat model below).
@@ -34,7 +34,7 @@ role and user group rights of the token's user. Recommended:
 - the config file mode 0600 and the state directory owned by you.
 
 So a report is most valuable when zbxctl does something its own documentation says it will not: prints a
-secret, writes without `--apply`, installs something unverified, or lets one of its guardrails fail open
+secret, writes although `--dry-run` was given, installs something unverified, or lets one of its guardrails fail open
 for an honest caller. "A program running as the user can bypass the guardrails" is known and by design.
 
 ## Supported versions

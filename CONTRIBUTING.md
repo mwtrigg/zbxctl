@@ -14,9 +14,9 @@ instance, try your change there too, but never against production.
 
 ## Ground rules
 
-- **Safe by default.** Reads change nothing. Every write is a dry run until `--apply`, goes through the
+- **Safe by default.** Reads change nothing. Every write can be previewed with `--dry-run` (a context can be pinned to preview), goes through the
   shared write flow (`internal/cli/bulk.go`) so it gets `--expect`, the before-state file and
-  verification, and has a test that proves the dry run changes nothing.
+  verification, and has a test that proves `--dry-run` changes nothing and the default does.
 - **Flat, predictable output.** Results are flat objects with readable values; errors are
   `{error, kind, code}` with a stable exit code. No raw API pass-through (except the guarded `api call`).
 - **Keep the manifest in sync.** `zbxctl llm capabilities` is built from `internal/cli/llm.go`; the MCP server

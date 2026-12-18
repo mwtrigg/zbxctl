@@ -24,8 +24,8 @@ hosts and seven open problems, one of which can never recover.
   export ZBXCTL_URL=http://127.0.0.1:8044 ZBXCTL_API_TOKEN=demo ZBXCTL_PERMISSIONS=write
   zbxctl get problems --group-by name -o table
   zbxctl diagnose trigger 4741          # a problem that can never recover, and why
-  zbxctl disable host web-03            # a dry run
-  zbxctl disable host web-03 --apply
+  zbxctl disable host web-03 --dry-run  # a dry run
+  zbxctl disable host web-03
 
 Changes are kept in memory until it stops (Ctrl-C). It answers the calls these
 commands make, not the whole API: a method it does not know gets an empty list,

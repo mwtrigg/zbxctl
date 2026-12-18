@@ -1969,10 +1969,12 @@ func checkServerVersion(c *api.Client) error {
 	return nil
 }
 
-// applyModeSettings decides whether changes are applied when the command line
-// does not say. Priority: --apply / --dry-run, then ZBXCTL_MODE, then the
-// context's mode, then dry-run. Commands that delete local audit files
-// (state prune) do not use this: they always need an explicit --apply.
+// applyModeSettings decides whether changes are applied. Priority: --dry-run
+// (previews, and wins over --apply) and --apply (runs), then ZBXCTL_MODE, then the
+// context's mode (dry-run pins a context to preview), then the default, which is to
+// run. A process started by the MCP server never applies unless told to. Commands
+// that delete local audit files (state prune) do not use this: they always need an
+// explicit --apply.
 func applyModeSettings(ctx *config.Context) error {
 	if err := ctx.ValidateMode(); err != nil {
 		return &usageError{err.Error()}
@@ -1981,10 +1983,9 @@ func applyModeSettings(ctx *config.Context) error {
 		flagApply = false
 		return nil
 	}
-	// mode: apply is a person's convenience. A process started by the MCP server
-	// never applies without being told to, whatever the context or environment says.
-	if !flagApply && ctx.ApplyByDefault() && os.Getenv("ZBXCTL_FROM_MCP") == "" {
-		flagApply = true
+	if flagApply || os.Getenv("ZBXCTL_FROM_MCP") != "" {
+		return nil
 	}
+	flagApply = ctx.ResolveApply(false, false)
 	return nil
 }
