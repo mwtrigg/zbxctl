@@ -490,7 +490,7 @@ var capabilities = []CommandSchema{
 	},
 	{
 		Command:     "state list",
-		Description: "List the before-state files that changes made with --apply save: an audit trail of what zbxctl changed. Newest first. Read-only; needs no Zabbix connection.",
+		Description: "List the before-state files that changes save when they run: an audit trail of what zbxctl changed. Newest first. Read-only; needs no Zabbix connection.",
 		Flags: append(globalFlags(),
 			FlagSchema{Name: "state-dir", Type: "string", Description: "The before-state directory (default ZBXCTL_STATE_DIR, the config state_dir, or ~/.local/state/zbxctl).", Required: false, Default: ""},
 			FlagSchema{Name: "command", Type: "string", Description: "Only files written by this command, e.g. delete-host.", Required: false, Default: ""},
@@ -511,7 +511,7 @@ var capabilities = []CommandSchema{
 	},
 	{
 		Command:     "state prune",
-		Description: "Delete before-state files older than --older-than and/or beyond the newest --keep N. Nothing is deleted without one of them, and without --apply it only lists what would go. Files that are not zbxctl before-state files are never touched.",
+		Description: "Delete before-state files older than --older-than and/or beyond the newest --keep N. Nothing is deleted without one of them, and with --dry-run it only lists what would go. Files that are not zbxctl before-state files are never touched.",
 		Flags: append(globalFlags(),
 			FlagSchema{Name: "state-dir", Type: "string", Description: "The before-state directory (default ZBXCTL_STATE_DIR, the config state_dir, or ~/.local/state/zbxctl).", Required: false, Default: ""},
 			FlagSchema{Name: "older-than", Type: "string", Description: "Delete files older than this, e.g. 30d.", Required: false, Default: ""},
@@ -521,7 +521,7 @@ var capabilities = []CommandSchema{
 			FlagSchema{Name: "apply", Type: "bool", Description: "Actually delete; without it the command only shows what it would delete (--yes is an alias).", Required: false, Default: false},
 		),
 		OutputFields: []string{"time", "command", "targets", "file", "deleted"},
-		Examples:     []string{"zbxctl state prune --older-than 90d", "zbxctl state prune --older-than 90d --expect 14 --apply"},
+		Examples:     []string{"zbxctl state prune --older-than 90d", "zbxctl state prune --older-than 90d --expect 14"},
 	},
 	{
 		Command:     "get history",
@@ -1176,7 +1176,7 @@ func globalFlags() []FlagSchema {
 		{Name: "retries", Type: "int", Description: "Retries of read-only calls after a connection error or 502/503/504 (default 2; writes are never retried).", Required: false, Default: 2},
 		{Name: "tz", Type: "string", Description: "Time zone for displayed times: an IANA name like America/New_York, or local. Default UTC.", Required: false, Default: ""},
 		{Name: "insecure", Type: "bool", Description: "Disable TLS verification (emits a warning).", Required: false, Default: false},
-		{Name: "dry-run", Type: "bool", Description: "Only show what a change would do, even if the context's mode is apply.", Required: false, Default: false},
+		{Name: "dry-run", Type: "bool", Description: "Only show what a change would do, even if the context runs changes (wins over --apply). --check is an alias.", Required: false, Default: false},
 	}
 }
 

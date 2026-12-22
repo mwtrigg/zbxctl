@@ -14,7 +14,7 @@ import (
 )
 
 // addStateFlags registers the audit flags on a single-object write, which has
-// no targets to batch but still saves a before-state file under --apply.
+// no targets to batch but still saves a before-state file when it runs.
 func addStateFlags(cmd *cobra.Command) {
 	f := cmd.Flags()
 	f.StringVar(&bulkStateDir, "state-dir", "", "where the before-state file is written (default ~/.local/state/zbxctl)")
@@ -28,8 +28,8 @@ type writeRecord struct {
 	rec *stateRecorder
 }
 
-// beginWrite is what a single-object write calls instead of confirm. Without
-// --apply it prints what would happen and returns proceed=false. With --apply
+// beginWrite is what a single-object write calls instead of confirm. With
+// --dry-run it prints what would happen and returns proceed=false. Otherwise
 // it saves the before-state (unless --no-state) and returns proceed=true; the
 // caller makes the API call and then reports the outcome with ok or failed.
 //

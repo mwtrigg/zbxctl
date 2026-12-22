@@ -2,7 +2,7 @@
 // tried without a Zabbix server at hand (zbxctl demo).
 //
 // Everything it serves is invented (hosts web-01, db-01, ... under example.com). It keeps changes
-// in memory, so disable, enable and acknowledge can be tried with --apply. It
+// in memory, so disable, enable and acknowledge can be tried for real. It
 // answers the calls these commands make, not the whole API: a method it does not
 // know gets an empty list.
 package demo

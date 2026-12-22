@@ -16,7 +16,7 @@ func TestPrecedenceFlagContextDefault(t *testing.T) {
 		runs  bool
 	}{
 		{"", nil, true}, {"apply", nil, true}, {"dry-run", nil, false},
-		{"", []string{"--dry-run"}, false}, {"apply", []string{"--dry-run"}, false}, {"dry-run", []string{"--dry-run"}, false},
+		{"", []string{"--dry-run"}, false}, {"", []string{"--check"}, false}, {"apply", []string{"--check"}, false}, {"dry-run", []string{"--apply", "--check"}, false}, {"apply", []string{"--dry-run"}, false}, {"dry-run", []string{"--dry-run"}, false},
 		{"", []string{"--apply"}, true}, {"dry-run", []string{"--apply"}, true}, {"dry-run", []string{"--yes"}, true}, {"dry-run", []string{"-y"}, true},
 		{"", []string{"--apply", "--dry-run"}, false}, {"dry-run", []string{"--apply", "--dry-run"}, false},
 	} {
