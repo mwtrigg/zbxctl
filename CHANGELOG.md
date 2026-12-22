@@ -9,6 +9,13 @@ file (`scripts/release-notes.sh`).
 
 ## [Unreleased]
 
+### BEHAVIOR CHANGE: `ZBXCTL_URL` no longer receives credentials from the config file
+
+- Security: when `ZBXCTL_URL` points somewhere other than the context's `url`, and the token or password would come
+  from the config file, the command is now refused instead of sending them there. Give the credential for that host in
+  the environment too (`ZBXCTL_API_TOKEN`, or `ZBXCTL_USERNAME` and `ZBXCTL_PASSWORD`). Using your own token against
+  the context's own url works as before. The case of the host and an explicit default port do not make a url differ.
+
 ## [0.4.0] - 2026-12-22
 
 ### BEHAVIOR CHANGE: `state prune` and `upgrade` run by default
