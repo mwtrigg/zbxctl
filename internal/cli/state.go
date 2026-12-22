@@ -15,7 +15,7 @@ import (
 	"github.com/mwtrigg/zbxctl/internal/output"
 )
 
-// The before-state files that --apply writes are an audit trail of every change
+// The before-state files that a change writes are an audit trail of every change
 // zbxctl made. "state" lets you look at them and clear out old ones.
 
 var (
@@ -29,14 +29,14 @@ var (
 
 var stateCmd = &cobra.Command{
 	Use:   "state",
-	Short: "Look at and clean up the before-state files written by changes made with --apply",
-	Long: `Every change made with --apply saves a before-state file (what the target looked like,
+	Short: "Look at and clean up the before-state files written by changes",
+	Long: `Every change that runs saves a before-state file (what the target looked like,
 and what was done to it) unless that is turned off with before_state: false in the config,
 ZBXCTL_BEFORE_STATE=false or --no-state. Together they are an audit trail of what zbxctl changed.
 
   zbxctl state list                    the files, newest first
   zbxctl state show <file>             what one file recorded
-  zbxctl state prune --older-than 30d  delete old files (a dry run until --apply); --keep N keeps the newest N
+  zbxctl state prune --older-than 30d  delete old files (--dry-run previews); --keep N keeps the newest N
 
 The directory is --state-dir, else ZBXCTL_STATE_DIR, else state_dir in the config, else
 ~/.local/state/zbxctl. Only the newest 200 files are kept (state_keep in the config,
@@ -247,7 +247,7 @@ func init() {
 	}
 
 	prune := &cobra.Command{
-		Use: "prune", Short: "Delete old before-state files (a dry run unless --apply)", Args: cobra.NoArgs,
+		Use: "prune", Short: "Delete old before-state files (--dry-run or --check previews)", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			outFmt := output.Format(flagOutput)
 			if stateOlderThan == "" && stateKeepFlag < 0 {
@@ -298,7 +298,7 @@ func init() {
 			for _, r := range rows {
 				r["deleted"] = false
 			}
-			if !flagApply {
+			if !stateApply() {
 				var why []string
 				if stateOlderThan != "" {
 					why = append(why, "older than "+stateOlderThan)
@@ -306,7 +306,7 @@ func init() {
 				if stateKeepFlag >= 0 {
 					why = append(why, fmt.Sprintf("beyond the newest %d", stateKeepFlag))
 				}
-				fmt.Fprintf(os.Stderr, "dry run: %d of %d file(s) in %s are %s; add --apply to delete them\n", len(victims), len(all), dir, strings.Join(why, " or "))
+				fmt.Fprintf(os.Stderr, "dry run: %d of %d file(s) in %s are %s; run it without --dry-run to delete them\n", len(victims), len(all), dir, strings.Join(why, " or "))
 				return output.Print(outFmt, append(append([]output.Column{}, stateCols...), output.Column{Key: "deleted", Header: "DELETED"}), rows)
 			}
 			for i, v := range victims {
@@ -327,4 +327,20 @@ func init() {
 	stateCmd.PersistentFlags().StringVar(&stateDirFlag, "state-dir", "", "the before-state directory (default: ZBXCTL_STATE_DIR, the config's state_dir, or ~/.local/state/zbxctl)")
 	stateCmd.AddCommand(list, show, prune)
 	rootCmd.AddCommand(stateCmd)
+}
+
+// stateApply decides whether `state prune` deletes. It needs no Zabbix connection, so it
+// reads the context only for its mode: --dry-run previews, --apply deletes, then a context
+// pinned to preview (mode: dry-run) previews, then the default, which is to delete.
+func stateApply() bool {
+	if flagDryRun {
+		return false
+	}
+	if flagApply {
+		return true
+	}
+	if _, ctx, err := config.LoadConfig(flagContext); err == nil && ctx != nil && ctx.PinnedToPreview() {
+		return false
+	}
+	return true
 }

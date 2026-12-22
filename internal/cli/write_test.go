@@ -602,7 +602,7 @@ func TestStateListShowAndPrune(t *testing.T) {
 		t.Fatal("prune without --older-than must refuse")
 	}
 	stateOlderThan = ""
-	runCLI(t, "state", "prune", "--state-dir", dir, "--older-than", "30d")
+	runCLI(t, "state", "prune", "--state-dir", dir, "--older-than", "30d", "--dry-run")
 	if len(stateFiles(dir)) != 4 { // 3 ours + notes.json
 		t.Fatalf("dry run deleted something: %v", stateFiles(dir))
 	}
@@ -798,7 +798,7 @@ func TestStatePruneKeep(t *testing.T) {
 	for i := 1; i <= 5; i++ {
 		writeStateFixture(t, dir, fmt.Sprintf("f%d.json", i), "disable-host", time.Duration(10-i)*time.Hour, 1)
 	}
-	runCLI(t, "state", "prune", "--state-dir", dir, "--keep", "2")
+	runCLI(t, "state", "prune", "--state-dir", dir, "--keep", "2", "--check")
 	if lastErr != nil || len(countStateFiles(t, dir)) != 5 {
 		t.Fatalf("a dry run must delete nothing: err=%v", lastErr)
 	}
@@ -842,14 +842,28 @@ func TestModeApplySetByEnvAppliesByDefaultAndDryRunOverrides(t *testing.T) {
 	}
 }
 
-func TestModeApplyDoesNotMakeStatePruneDelete(t *testing.T) {
-	defer func() { resetBulkFlags(); stateDirFlag, stateOlderThan = "", "" }()
-	t.Setenv("ZBXCTL_MODE", "apply")
-	dir := t.TempDir()
-	writeStateFixture(t, dir, "old.json", "disable-host", 100*24*time.Hour, 1)
-	runCLI(t, "state", "prune", "--state-dir", dir, "--older-than", "30d")
-	if len(countStateFiles(t, dir)) != 1 {
-		t.Fatal("state prune deletes audit files, so it always needs an explicit --apply, whatever the mode")
+// state prune runs by default like every change; --dry-run (or --check) previews, and a context
+// pinned to preview (mode: dry-run) previews until --apply says otherwise.
+func TestStatePruneRunsByDefaultAndFollowsThePrecedence(t *testing.T) {
+	for _, c := range []struct {
+		mode  string
+		flags []string
+		kept  int
+	}{
+		{"", nil, 0}, {"apply", nil, 0}, {"dry-run", nil, 1},
+		{"", []string{"--dry-run"}, 1}, {"", []string{"--check"}, 1}, {"apply", []string{"--dry-run"}, 1},
+		{"dry-run", []string{"--apply"}, 0}, {"", []string{"--apply", "--dry-run"}, 1},
+	} {
+		func() {
+			defer func() { resetBulkFlags(); stateDirFlag, stateOlderThan = "", "" }()
+			t.Setenv("ZBXCTL_MODE", c.mode)
+			dir := t.TempDir()
+			writeStateFixture(t, dir, "old.json", "disable-host", 100*24*time.Hour, 1)
+			runCLI(t, append([]string{"state", "prune", "--state-dir", dir, "--older-than", "30d"}, c.flags...)...)
+			if got := len(countStateFiles(t, dir)); got != c.kept {
+				t.Errorf("mode %q flags %v: %d file(s) left, want %d", c.mode, c.flags, got, c.kept)
+			}
+		}()
 	}
 }
 

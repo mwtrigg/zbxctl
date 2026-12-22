@@ -32,7 +32,7 @@ var mcpAllowWrites bool
 // for whoever configured the server.
 var mcpHiddenFlags = map[string]bool{
 	"file": true, "dir": true, "id-file": true, "value-file": true, "password-file": true, "params-file": true, "state-dir": true,
-	"insecure": true, "allow-unsupported": true, "dry-run": true, "yes": true, "output": true, "raw": true, "no-state": true,
+	"insecure": true, "allow-unsupported": true, "dry-run": true, "check": true, "yes": true, "output": true, "raw": true, "no-state": true,
 	"show-secrets": true,
 	"state-keep":   true, // would prune the audit trail; only a person runs `state prune`
 	"no-verify":    true, // would skip the re-read that checks a change

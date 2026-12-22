@@ -306,7 +306,7 @@ type outcomeUnknownError struct{ msg string }
 func (e *outcomeUnknownError) Error() string { return e.msg }
 
 // runBulk is the shared flow of every write command: resolve ALL targets first
-// (so a typo changes nothing), check --expect, show a dry run unless --apply,
+// (so a typo changes nothing), check --expect, show a dry run with --dry-run,
 // save the before-state, apply one by one, then verify.
 func runBulk(cmd *cobra.Command, args []string, spec bulkSpec) error {
 	c, outFmt, ctx, err := writeClient()
@@ -343,7 +343,7 @@ func runBulk(cmd *cobra.Command, args []string, spec bulkSpec) error {
 }
 
 // runSteps is the part of every write after the targets are resolved: show a dry
-// run unless --apply, save the before-state, apply one by one, record each
+// run unless --dry-run, save the before-state, apply one by one, record each
 // outcome, then verify.
 func runSteps(outFmt output.Format, name string, specCols []output.Column, steps []*step) error {
 	if !flagApply {

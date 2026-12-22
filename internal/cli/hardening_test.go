@@ -189,7 +189,9 @@ func TestMCPNeverOffersAPICallOrShowSecrets(t *testing.T) {
 	}
 }
 
-func TestUpgradeAsksForYesWhenThereIsNoTerminal(t *testing.T) {
+// upgrade asks nothing: with no terminal and no --yes it goes straight to the install (which
+// here fails for lack of an asset), and never stops to ask for a confirmation.
+func TestUpgradeAsksNothing(t *testing.T) {
 	rel := `{"tag_name":"v99.0.0","assets":[]}`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(rel)) }))
 	defer srv.Close()
@@ -205,9 +207,8 @@ func TestUpgradeAsksForYesWhenThereIsNoTerminal(t *testing.T) {
 	rootCmd.SetArgs([]string{"upgrade"})
 	defer rootCmd.SetArgs(nil)
 	err := rootCmd.Execute()
-	var ce *cliErr
-	if !errors.As(err, &ce) || ce.code != 5 {
-		t.Fatalf("with no terminal and no --yes, upgrade must ask for --yes (exit 5), got %v", err)
+	if err == nil || strings.Contains(err.Error(), "confirmation") {
+		t.Fatalf("upgrade must try the install without asking (it fails here: no asset), got %v", err)
 	}
 }
 

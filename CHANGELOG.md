@@ -9,6 +9,24 @@ file (`scripts/release-notes.sh`).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+### BEHAVIOR CHANGE: `state prune` and `upgrade` run by default
+
+- `zbxctl state prune` deletes the before-state files it selects without `--apply`, like every other change
+  (it deletes audit files, so look first with `--dry-run`). A context pinned to preview (`mode: dry-run`)
+  previews it; `--apply` deletes on such a context.
+- `zbxctl upgrade` installs the latest release without a confirmation or `--apply` (as awxctl does): saying
+  "upgrade" is the decision. The signature, checksum, downgrade and start-check protections are unchanged.
+  `zbxctl upgrade --check` (or `--dry-run`) only looks. `--apply` and `--yes` are still accepted and change nothing.
+
+### Added
+- `--check` is an alias for `--dry-run` on every command.
+
+### Fixed
+- A build from a commit after a release (`git describe`, like `0.3.0-3-gabc1234`) counts as newer than that
+  release when `upgrade` compares versions.
+
 ## [0.3.0] - 2026-12-18
 
 ### BEHAVIOR CHANGE: changing commands now run by default

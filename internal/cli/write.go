@@ -19,8 +19,8 @@ import (
 	"github.com/mwtrigg/zbxctl/internal/output"
 )
 
-// confirm gates every state-changing command. Without --apply (or its alias
-// --yes) it prints what would happen, changes nothing, and returns false.
+// confirm gates every state-changing command. With --dry-run (or --check, or a
+// context pinned to preview) it prints what would happen, changes nothing, and returns false.
 func confirm(prompt string) bool {
 	if flagApply {
 		return true

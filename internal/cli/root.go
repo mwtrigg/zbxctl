@@ -197,10 +197,12 @@ func init() {
 		"", "override current context")
 	rootCmd.PersistentFlags().BoolVar(&flagDryRun, "dry-run", false,
 		"only show what a change would do, even if the context's mode is apply")
+	rootCmd.PersistentFlags().BoolVar(&flagDryRun, "check", false,
+		"alias for --dry-run")
 	rootCmd.PersistentFlags().BoolVar(&flagApply, "apply", false,
 		"execute state-changing commands (the default; needed only on a context pinned to preview with mode: dry-run)")
 	rootCmd.PersistentFlags().BoolVarP(&flagYes, "yes", "y",
-		false, "alias for --apply; also skips the upgrade prompt")
+		false, "alias for --apply")
 	rootCmd.PersistentFlags().StringArrayVar(&flagFilter, "filter", nil,
 		"exact-match API filter KEY=VALUE for list commands (repeatable; a repeated KEY ORs its values)")
 	rootCmd.PersistentFlags().StringVar(&flagField, "field", "",
