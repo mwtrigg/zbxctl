@@ -259,17 +259,24 @@ func LoadConfig(contextOverride string) (*Config, *Context, error) {
 			fmt.Fprintf(os.Stderr, "warning: ZBXCTL_PERMISSIONS=%s is ignored: context %q is %s, and the environment can lower a tier but never raise it\n", v, ctxName, cur)
 		}
 	}
+	fileURL := ctx.URL
 	if v := os.Getenv("ZBXCTL_URL"); v != "" {
 		ctx.URL = v
 	}
+	storedToken, storedPassword := ctx.APIToken != "", ctx.Password != ""
 	if v := os.Getenv("ZBXCTL_API_TOKEN"); v != "" {
-		ctx.APIToken = v
+		ctx.APIToken, storedToken = v, false
 	}
 	if v := os.Getenv("ZBXCTL_USERNAME"); v != "" {
 		ctx.Username = v
 	}
 	if v := os.Getenv("ZBXCTL_PASSWORD"); v != "" {
-		ctx.Password = v
+		ctx.Password, storedPassword = v, false
+	}
+	// A stray ZBXCTL_URL must not send the token or password a context keeps for
+	// its own server to another host.
+	if v := os.Getenv("ZBXCTL_URL"); v != "" && fileURL != "" && !sameAddress(v, fileURL) && (storedToken || (storedPassword && ctx.APIToken == "")) {
+		return nil, nil, fmt.Errorf("%w: ZBXCTL_URL points context %q at another host while its credentials come from the config file, which would send them there; unset ZBXCTL_URL, or give the credentials for that host in the environment too (ZBXCTL_API_TOKEN)", ErrNotConfigured, ctxName)
 	}
 	if v := os.Getenv("ZBXCTL_INSECURE"); v != "" {
 		b, _ := strconv.ParseBool(v)

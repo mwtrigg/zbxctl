@@ -322,6 +322,9 @@ Priority for every setting: command-line flag, then environment variable, then t
 | `ZBXCTL_OUTPUT` | default output format: `json`, `jsonl`, `table` or `csv` (a context can also set `output:`); `--output` wins, and the MCP server always uses JSON. For tables at your own terminal only: `[ -z "$CLAUDECODE" ] && export ZBXCTL_OUTPUT=table` |
 | `ZBXCTL_ALLOW_UNSUPPORTED` | try a Zabbix server older than 7.4 |
 
+A `ZBXCTL_URL` that points somewhere other than the context's `url` is refused while the token or password would
+come from the config file: give the credential for that host in the environment too.
+
 Never put a token in a command line or commit one. A token flag does not exist on purpose.
 
 ## Output and exit codes
