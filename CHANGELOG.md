@@ -9,6 +9,8 @@ file (`scripts/release-notes.sh`).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
 ### BEHAVIOR CHANGE: `ZBXCTL_URL` no longer receives credentials from the config file
 
 - Security: when `ZBXCTL_URL` points somewhere other than the context's `url`, and the token or password would come
